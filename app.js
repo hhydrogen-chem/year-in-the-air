@@ -665,18 +665,29 @@ function finish(blob, ext) {
   setProg(1, `Done: ${(blob.size / 1048576).toFixed(1)} MB, ${plan.dur.toFixed(1)} s. Watch it, then save it.`);
   const v = document.createElement('video'); v.id = 'result'; v.controls = true; v.playsInline = true; v.src = URL.createObjectURL(blob);
   $('phone').append(v); $('save').hidden = false;
+  const a = $('dlLink'); a.href = URL.createObjectURL(blob); a.download = lastName; a.hidden = false;
 }
-function hideVideo() { const v = $('result'); if (v) { URL.revokeObjectURL(v.src); v.remove(); } }
-async function save() {
+function hideVideo() { const v = $('result'); if (v) { URL.revokeObjectURL(v.src); v.remove(); } const a = $('dlLink'); if (a) a.hidden = true; }
+// downloads: inside claude.ai the platform saves files; everywhere else a plain link does
+let DL = null;
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { DL = d; }, () => { }); } catch (e) { }
+function linkDownload() {
+  const a = $('dlLink'); a.href = URL.createObjectURL(lastBlob); a.download = lastName; a.hidden = false;
+  a.click();
+}
+function save() {
   if (!lastBlob) return;
-  try {
-    const dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null;
-    if (dl) { await dl.save({ filename: lastName, data: lastBlob }); $('status').textContent = 'Saved.'; return; }
-  } catch (e) {
-    if (e && e.code === 'declined') { $('status').textContent = 'Save cancelled.'; return; }
+  if (DL) {
+    DL.save({ filename: lastName, data: lastBlob }).then(() => { $('status').textContent = 'Saved.'; }, e => {
+      const code = e && e.code;
+      if (code === 'declined') $('status').textContent = 'Save cancelled.';
+      else if (code === 'rate_limited') $('status').textContent = 'Another save is open. Try again in a moment.';
+      else { $('status').textContent = "This view can't save files. Open the site link in Chrome to download."; }
+    });
+    return;
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(lastBlob); a.download = lastName; document.body.append(a); a.click(); a.remove();
-  $('status').textContent = 'If nothing downloaded, long-press or right-click the video to save it.';
+  linkDownload();
+  $('status').textContent = 'Downloading. If nothing appears, use the "Download MP4" link, or right-click the video and choose Save video as.';
 }
 
 // ---------------------------------------------------------------- wiring
