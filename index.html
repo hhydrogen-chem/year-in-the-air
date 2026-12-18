@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year in the air</title>
+<meta name="claude:search" content="A flight-year reel maker: type or import the flights you took, watch them play as a 3D globe animation with route arcs, running kilometre and flight counters, then export a vertical MP4 with music for Instagram or TikTok. Works like a Wrapped-style travel recap, all in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070c18;--panel:#0e1628;--line:#1f2b44;--ink:#eef2f8;--dim:#93a0b8;--acc:#ff9e45;--gold:#ffd161;--sea:#12305c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line)}
+.top b{font-weight:800;letter-spacing:.02em}
+.top span{color:var(--dim);font-size:14px}
+.top .priv{margin-left:auto;font-size:13px;color:var(--dim)}
+main{max-width:1240px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 40px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:sticky;top:16px;display:grid;gap:10px;justify-items:center}
+@media(max-width:860px){.stage{position:static}}
+.phone{width:min(100%,420px,calc((100vh - 140px) * 9 / 16));aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line),0 30px 80px -20px #1d4fff44;position:relative}
+.phone canvas,.phone video{width:100%;height:100%;display:block}
+.phone video{position:absolute;inset:0;background:#000}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:14px;text-align:center;padding:20px}
+.bar{display:flex;gap:10px;align-items:center;width:min(100%,420px)}
+.bar input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+.tm{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;width:84px;text-align:right}
+</style>
+<header class="top"><b>Year in the air</b><span>your flights, as a globe reel</span><span class="priv">Runs in your browser. Nothing is uploaded.</span></header>
+<main>
+<section class="stage" aria-label="Preview">
+  <div class="phone" id="phone"><canvas id="out" width="1080" height="1920" aria-label="Reel preview"></canvas><div class="loading" id="loading">Loading the globe…</div></div>
+  <div class="bar"><button class="btn round" id="play" aria-label="Play preview">▶</button><input type="range" id="scrub" min="0" max="1000" value="80" aria-label="Preview position"><span class="tm" id="tm">0.0 / 0.0 s</span></div>
+</section>
+<style>
+.ed{display:grid;gap:22px}
+.ed h1{font-size:clamp(32px,4.4vw,50px);font-weight:800}
+.ed h1 em{font-style:normal;color:var(--acc)}
+.lede{color:var(--dim);margin:8px 0 0;max-width:60ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
+.card h2{font-size:18px;font-weight:700}
+label{display:grid;gap:6px;font-size:14px;color:var(--dim)}
+textarea,input[type=text],select{background:#0a1222;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);width:100%}
+textarea{min-height:230px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.6;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.hint{font-size:13px;color:var(--dim);margin:0}
+.hint code{color:var(--ink)}
+.errs{font-size:13px;color:#ff8a8a;margin:0;white-space:pre-line}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{flex:1;display:block;text-align:center;padding:10px 6px;cursor:pointer;color:var(--ink);font-size:14px;min-height:44px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--acc);color:#1b0f02;font-weight:700}
+.seg label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:-3px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{background:#16223a;border:1px solid var(--line);border-radius:12px;padding:11px 18px;min-height:44px;cursor:pointer;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:#34476e}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#1b0f02;font-weight:800}
+.btn.round{width:48px;height:48px;padding:0;justify-content:center;border-radius:50%;flex:none}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+.stats div{display:grid}
+.stats b{font-size:clamp(22px,3vw,30px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.stats span{font-size:13px;color:var(--dim)}
+.stats .home b{color:var(--gold)}
+.prog{height:10px;border-radius:6px;background:#0a1222;border:1px solid var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.status{font-size:14px;color:var(--dim);margin:0}
+.sample{font-size:13px;color:var(--dim);margin:-6px 0 0}
+footer{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 40px;color:var(--dim);font-size:13px}
+footer a{color:var(--ink)}
+</style>
+<section class="ed">
+  <div>
+    <h1>Your year of flying, <em>as a reel</em></h1>
+    <p class="lede">List your flights, check the preview, then make a vertical MP4 with an original soundtrack, ready for Reels or TikTok.</p>
+  </div>
+
+  <div class="card">
+    <h2>Your stats</h2>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <h2>Flights</h2>
+    <label for="flights">One flight per line: date, from, to, then flight number and time in the air if you have them.</label>
+    <textarea id="flights" spellcheck="false" autocomplete="off"></textarea>
+    <p class="sample" id="sampleNote">Sample trips: replace them with yours.</p>
+    <p class="hint">Examples: <code>2026-03-14 JFK LHR BA178 7h05</code> · <code>14 Mar 2026 JFK-LHR</code> · <code>JFK LHR</code>. Use 3-letter airport codes. Missing times are estimated and marked ≈.</p>
+    <p class="errs" id="errs"></p>
+    <div class="btns">
+      <span class="btn file">Import CSV<input type="file" id="csv" accept=".csv,text/csv,.txt" aria-label="Import a CSV of flights"></span>
+      <button class="btn" id="clear">Clear</button>
+      <button class="btn" id="loadSample">Load sample</button>
+    </div>
+    <p class="hint">CSV exports from Flighty, App in the Air or OpenFlights work: any file with from, to and date columns.</p>
+  </div>
+
+  <div class="card">
+    <h2>Style</h2>
+    <div class="row">
+      <label for="name">Your name<input type="text" id="name" placeholder="Shown on the reel" autocomplete="off"></label>
+      <label for="home">Home airport<input type="text" id="home" placeholder="Auto" maxlength="3" autocomplete="off"></label>
+    </div>
+    <label for="hook">Opening line<input type="text" id="hook" placeholder="POV: my 2026 in the air" autocomplete="off"></label>
+    <div>
+      <div class="hint" id="speedLbl" style="margin-bottom:6px">Pace per flight</div>
+      <div class="seg" role="radiogroup" aria-labelledby="speedLbl">
+        <label><input type="radio" name="speed" id="spFast" value="160" checked>Fast · 1.5 s</label>
+        <label><input type="radio" name="speed" id="spMid" value="124">Medium · 1.9 s</label>
+        <label><input type="radio" name="speed" id="spChill" value="96">Chill · 2.5 s</label>
+      </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="music" checked>Add the original soundtrack</label>
+  </div>
+
+  <div class="card">
+    <h2>Make your MP4</h2>
+    <div class="btns"><button class="btn main" id="make">Make MP4</button><button class="btn" id="save" hidden>Save video</button></div>
+    <div class="prog" aria-hidden="true"><i id="bar"></i></div>
+    <p class="status" id="status" role="status">1080 × 1920, 30 fps. Rendering happens on this device and takes about as long as the video.</p>
+  </div>
+</section>
+</main>
+<footer>Map: Natural Earth borders (public domain) and a land mask derived from NOAA GLOBE data. Airports: mwgg/Airports (MIT). Music is generated in your browser and is free to use anywhere.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script src="score.js"></script>
+<script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
